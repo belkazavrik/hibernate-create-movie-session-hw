@@ -1,5 +1,8 @@
 package mate.academy.dao.impl;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import mate.academy.dao.MovieSessionDao;
@@ -47,11 +50,22 @@ public class MovieSessionDaoImpl implements MovieSessionDao {
     }
 
     @Override
-    public List<MovieSession> getAll() {
+    public List<MovieSession> findAvailableSessions(Long movieId, LocalDate date) {
         try (Session session = factory.openSession()) {
-            return session.createQuery("FROM MovieSession", MovieSession.class).getResultList();
+            LocalDateTime startOfDay = date.atStartOfDay();
+            LocalDateTime endOfDay = date.atTime(LocalTime.MAX);
+            return session.createQuery("FROM MovieSession ms " +
+                    "WHERE ms.movie.id = :movieId " +
+                    "AND ms.showTime BETWEEN :startOfDay AND :endOfDay",
+                    MovieSession.class)
+                    .setParameter("movieId", movieId)
+                    .setParameter("startOfDay", startOfDay)
+                    .setParameter("endOfDay", endOfDay)
+                    .getResultList();
         } catch (Exception e) {
-            throw new DataProcessingException("Can't get all movie sessions", e);
+            throw new DataProcessingException("Can't find available session for movie id: " +
+                    movieId + " and date: " + date, e);
         }
     }
+
 }
